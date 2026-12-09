@@ -1,0 +1,41 @@
+{
+  "origem": {
+    "formato": "TOA5",
+    "estacao": "CR1000_Cetest",
+    "datalogger": "CR1000",
+    "serie": "39628",
+    "sistema_operacional": "CR1000.Std.32.07",
+    "programa": "CPU:CR1000_CR3000_SDI12.CR1",
+    "tabela": "Average_1min"
+  },
+  "timestamp": "2026-12-08 10:08:00",
+  "record": 389892,
+  "resumo": {
+    "total_registros": 389893,
+    "fim": "2026-12-08 10:08:00",
+    "intervalo": "media de 1 minuto"
+  },
+  "intervalo": "5",
+  "temperaturas_c": {
+    "BI_58": "19.79",
+    "BI_54": "20.99",
+    "BI_46": "22.05",
+    "AQ_57": "19.72",
+    "AN_57": "57.52",
+    "AN_54": "0",
+    "AQ_54": "0",
+    "AQ_45": "0",
+    "AQ_50": "0",
+    "BM_26": "16.22",
+    "BM_21": "15.51",
+    "BP_48": "19.72",
+    "BI_50": "13.93"
+  },
+  "umidade_pct": {
+    "BI_50": "16.1"
+  },
+  "agua": {
+    "caixa_cima_mca": "1.622",
+    "caixa_gelada_boia": "0.501"
+  }
+}

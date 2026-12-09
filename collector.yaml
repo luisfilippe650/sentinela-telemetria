@@ -1,0 +1,23 @@
+extensions:
+  bearertokenauth:
+    token: ${env:COLLECTOR_TOKEN}
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+        auth:
+          authenticator: bearertokenauth
+
+exporters:
+  # expoe as metricas para o Prometheus coletar (so dentro da rede do compose)
+  prometheus:
+    endpoint: 0.0.0.0:8889
+
+service:
+  extensions: [bearertokenauth]
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      exporters: [prometheus]

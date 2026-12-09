@@ -1,0 +1,177 @@
+AngleDegrees 
+
+'Public DiffVolt
+Public CaixaDAguaCima_MCA  
+'Const Convertion = 0.70308893598 * 0.0042613
+Const Convertion_Boia = 1
+Dim VarMCA
+Const Convertion_Boia_gelada = 3.53 * SIN(40.9)
+
+Public CaixaDAguaGelada_Boia
+Public Dest(14)
+
+Alias Dest(1) = Temp_BI_BH_58
+Alias Dest(2) = Temp_BI_BH_54
+Alias Dest(3) = Temp_BI_BH_46
+
+Alias Dest(4) = Temp_AQ_57
+Alias Dest(5) = Temp_AN_57
+Alias Dest(6) = Temp_AN_54
+Alias Dest(7) = Temp_AQ_54
+Alias Dest(8) = Temp_AQ_45
+Alias Dest(9) = Temp_AQ_50
+
+Alias Dest(10) = Temp_Teleco_Porta
+Alias Dest(11) = Temp_Teleco_Janela
+
+Alias Dest(12) = Temp_BP_48
+Alias Dest(13) = Temp_BI_BH_50
+Alias Dest(14) = Umidade_BI_BH_50
+
+'Variaveis Dashboard
+Public Dash_Intervalo = 5 
+Dim Commands As String * 200
+
+'DataTable(Seconds,True,-1)
+'    DataInterval(0,60,Sec,60)
+'    Sample(1,CaixaDAguaCima_MCA,IEEE4)
+'    Average(1,CaixaDAguaCima_MCA,IEEE4,0)
+'    Minimum(1,CaixaDAguaCima_MCA,IEEE4,0,60)
+'    Maximum(1,CaixaDAguaCima_MCA,IEEE4,0,60)
+'EndTable
+
+DataTable(Average_1min,True,-1)
+	DataInterval(0,1,Min,2)
+	CardOut (0,-1)
+	Average(1,Temp_BI_BH_58,FP2,False)
+	Average(1,Temp_BI_BH_54,FP2,False)
+	Average(1,Temp_BI_BH_46,FP2,False)
+	Average(1,Temp_AQ_57,FP2,False)
+	Average(1,Temp_AN_57,FP2,False)
+	Average(1,Temp_AN_54,FP2,False)
+	Average(1,Temp_AQ_54,FP2,False)
+	Average(1,Temp_AQ_45,FP2,False)
+	Average(1,Temp_AQ_50,FP2,False)
+	Average(1,Temp_Teleco_Porta,FP2,False)
+	Average(1,Temp_Teleco_Janela,FP2,False)
+	Average(1,Temp_BP_48,FP2,False)
+	Average(1,Temp_BI_BH_50,FP2,False)
+	Average(1,Umidade_BI_BH_50,FP2,False)
+	
+	Average(1,CaixaDAguaCima_MCA,FP2,False)
+	Average(1,CaixaDAguaGelada_Boia,FP2,False)
+EndTable
+  
+'---- ENVIO PARA FASTAPI: variaveis (bloco novo) ----
+Const API_URL = "http://192.168.0.50:8000/sensores"
+Const API_CHAVE = "123"
+Dim PostJson As String * 1200
+Dim PostResp As String * 200
+Dim PostHeader As String * 200
+Dim Q As String * 2
+Dim PostSocket
+Dim PostTotal As Long
+
+BeginProg
+  Scan(2500,mSec,0,0)
+    'Generic Differential Voltage measurements DiffVolt:
+    '''VoltDiff(DiffVolt,1,mV5000,1,True,0,_60Hz,1.0,0.0)
+    'DiffVolt = 220 * mA
+    'OutPut_sensor = 0(4mA)-15(20mA) PSIG
+    '0 PSIG = 4mA*220ohm = 880mV
+    '15 PSIG =  20mA*220ohm = 4400m
+    '15/(4400-880) = 0.0042613
+    '''CaixaDAguaCima_MCA = Convertion * (DiffVolt - 809) 
+    
+    BrHalf(VarMCA,1,mV2500,8,1,1,2500,True,0,_60Hz,Convertion_Boia,0)
+    CaixaDAguaCima_MCA = ((VarMCA * 1000 / (1 - VarMCA)) / 197) '+ 1.5
+        
+
+    BrHalf(CaixaDAguaGelada_Boia,1,mV2500,7,1,1,2500,True,0,_60Hz,Convertion_Boia_gelada,0)
+    'SDI12Recorder(Dest(1), 1, 0, "M!",1,0,1)
+    'SDI12Recorder(Dest(10), 1, 0, "M!",1,0,1)
+    'CallTable(Seconds)
+    CallTable Average_1min
+  NextScan
+  
+  SlowSequence
+    Do
+      SDI12Recorder(Dest(1), 1, 0, "M!",1,0,1)
+      SDI12Recorder(Dest(10), 1, 0, "M!",1,0,1)
+    Loop
+
+  '---- API WEB (Mantida no codigo para dados em tempo real) ----
+	SlowSequence
+		WebPageBegin("dados.json", Commands)
+			HTTPOut("{")
+			'Aspas nos valores para evitar erro de NAN
+			HTTPOut(CHR(34) + "t1" + CHR(34) + ":" + CHR(34) + Dest(1) + CHR(34) + ",")
+			HTTPOut(CHR(34) + "t2" + CHR(34) + ":" + CHR(34) + Dest(2) + CHR(34) + ",")
+      HTTPOut(CHR(34) + "t3" + CHR(34) + ":" + CHR(34) + Dest(3) + CHR(34) + ",")
+      
+      HTTPOut(CHR(34) + "t2_1" + CHR(34) + ":" + CHR(34) + Dest(4) + CHR(34) + ",")	
+      HTTPOut(CHR(34) + "t2_2" + CHR(34) + ":" + CHR(34) + Dest(5) + CHR(34) + ",")	
+      HTTPOut(CHR(34) + "t2_3" + CHR(34) + ":" + CHR(34) + Dest(6) + CHR(34) + ",")	
+      HTTPOut(CHR(34) + "t2_4" + CHR(34) + ":" + CHR(34) + Dest(7) + CHR(34) + ",")	
+      HTTPOut(CHR(34) + "t2_5" + CHR(34) + ":" + CHR(34) + Dest(8) + CHR(34) + ",")	
+      HTTPOut(CHR(34) + "t2_6" + CHR(34) + ":" + CHR(34) + Dest(9) + CHR(34) + ",")				
+
+			HTTPOut(CHR(34) + "t108" + CHR(34) + ":" + CHR(34) + Dest(10) + CHR(34) + ",")
+			HTTPOut(CHR(34) + "t108_2" + CHR(34) + ":" + CHR(34) + Dest(11) + CHR(34) + ",")
+			HTTPOut(CHR(34) + "t108_3" + CHR(34) + ":" + CHR(34) + Dest(12) + CHR(34) + ",")
+			HTTPOut(CHR(34) + "air_tc" + CHR(34) + ":" + CHR(34) + Dest(13) + CHR(34) + ",")
+			HTTPOut(CHR(34) + "rh" + CHR(34) + ":" + CHR(34) + Dest(14) + CHR(34) + ",")
+
+      HTTPOut(CHR(34) + "CaixaDAguaCima" + CHR(34) + ":" + CHR(34) + CaixaDAguaCima_MCA + CHR(34) + ",")
+			HTTPOut(CHR(34) + "CaixaDAguaGelada" + CHR(34) + ":" + CHR(34) + CaixaDAguaGelada_Boia + CHR(34) + ",")
+
+			HTTPOut(CHR(34) + "intervalo" + CHR(34) + ":" + Dash_Intervalo)
+			HTTPOut("}")
+		WebPageEnd
+
+  '---- ENVIO PARA FASTAPI: 1 POST por minuto (bloco novo) ----
+  SlowSequence
+    Q = CHR(34)
+    Scan(1,Min,0,0)
+      Delay(1,5,Sec) 'espera a tabela gravar o minuto
+      PostJson = "{" + Q + "origem" + Q + ":{"
+      PostJson = PostJson + Q + "formato" + Q + ":" + Q + "TOA5" + Q + ","
+      PostJson = PostJson + Q + "estacao" + Q + ":" + Q + Status.StationName(1,1) + Q + ","
+      PostJson = PostJson + Q + "datalogger" + Q + ":" + Q + "CR1000" + Q + ","
+      PostJson = PostJson + Q + "serie" + Q + ":" + Q + Status.SerialNumber(1,1) + Q + ","
+      PostJson = PostJson + Q + "sistema_operacional" + Q + ":" + Q + Status.OSVersion(1,1) + Q + ","
+      PostJson = PostJson + Q + "programa" + Q + ":" + Q + Status.ProgName(1,1) + Q + ","
+      PostJson = PostJson + Q + "tabela" + Q + ":" + Q + "Average_1min" + Q + "},"
+      PostJson = PostJson + Q + "timestamp" + Q + ":" + Q + Average_1min.TimeStamp(1,1) + Q + ","
+      PostJson = PostJson + Q + "record" + Q + ":" + Average_1min.Record(1,1) + ","
+      PostTotal = Average_1min.Record(1,1) + 1 'RECORD comeca em 0
+      PostJson = PostJson + Q + "resumo" + Q + ":{"
+      PostJson = PostJson + Q + "total_registros" + Q + ":" + PostTotal + ","
+      PostJson = PostJson + Q + "fim" + Q + ":" + Q + Average_1min.TimeStamp(1,1) + Q + ","
+      PostJson = PostJson + Q + "intervalo" + Q + ":" + Q + "media de 1 minuto" + Q + "},"
+      PostJson = PostJson + Q + "intervalo" + Q + ":" + Q + Dash_Intervalo + Q + ","
+      PostJson = PostJson + Q + "temperaturas_c" + Q + ":{"
+      PostJson = PostJson + Q + "BI_58" + Q + ":" + Q + Average_1min.Temp_BI_BH_58_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "BI_54" + Q + ":" + Q + Average_1min.Temp_BI_BH_54_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "BI_46" + Q + ":" + Q + Average_1min.Temp_BI_BH_46_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "AQ_57" + Q + ":" + Q + Average_1min.Temp_AQ_57_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "AN_57" + Q + ":" + Q + Average_1min.Temp_AN_57_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "AN_54" + Q + ":" + Q + Average_1min.Temp_AN_54_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "AQ_54" + Q + ":" + Q + Average_1min.Temp_AQ_54_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "AQ_45" + Q + ":" + Q + Average_1min.Temp_AQ_45_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "AQ_50" + Q + ":" + Q + Average_1min.Temp_AQ_50_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "BM_26" + Q + ":" + Q + Average_1min.Temp_Teleco_Porta_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "BM_21" + Q + ":" + Q + Average_1min.Temp_Teleco_Janela_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "BP_48" + Q + ":" + Q + Average_1min.Temp_BP_48_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "BI_50" + Q + ":" + Q + Average_1min.Temp_BI_BH_50_Avg(1,1) + Q + "},"
+      PostJson = PostJson + Q + "umidade_pct" + Q + ":{"
+      PostJson = PostJson + Q + "BI_50" + Q + ":" + Q + Average_1min.Umidade_BI_BH_50_Avg(1,1) + Q + "},"
+      PostJson = PostJson + Q + "agua" + Q + ":{"
+      PostJson = PostJson + Q + "caixa_cima_mca" + Q + ":" + Q + Average_1min.CaixaDAguaCima_MCA_Avg(1,1) + Q + ","
+      PostJson = PostJson + Q + "caixa_gelada_boia" + Q + ":" + Q + Average_1min.CaixaDAguaGelada_Boia_Avg(1,1) + Q + "}}"
+      PostHeader = "Content-Type: application/json" + CHR(13) + CHR(10) + "X-API-Key: " + API_CHAVE
+      PostSocket = HTTPPost(API_URL,PostJson,PostResp,PostHeader)
+    NextScan
+EndProg
+
+           
