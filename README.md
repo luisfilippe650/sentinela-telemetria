@@ -94,6 +94,28 @@ curl -X POST http://localhost:8000/sensores \
 
 Resposta esperada: `200` com a mensagem "Registro ... recebido com sucesso". Chave errada devolve `401`, e um corpo fora do formato devolve `422`, com o campo recusado registrado no log.
 
+## Simular a placa
+
+O `simulador_datalogger/simulador.py` envia o JSON do datalogger com leituras aleatórias (de vez em quando um sensor manda `NAN`). Usa só a biblioteca padrão do Python. Os dados saem com a estação `SIMULADOR`, para não se misturarem com os da estação real.
+
+Tudo local (Collector, Prometheus, API e simulador), com o `.env` do passo 1:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.teste.yml up -d --build
+docker compose -f docker-compose.yml -f docker-compose.teste.yml logs -f simulador
+docker compose -f docker-compose.yml -f docker-compose.teste.yml down
+```
+
+No servidor, só o simulador, apontando para uma API que já está no ar:
+
+```bash
+API_URL=http://IP_DA_API:8000/sensores docker compose -f docker-compose.teste.yml up -d --no-deps simulador
+docker compose -f docker-compose.teste.yml logs -f simulador
+docker compose -f docker-compose.teste.yml rm -sf simulador   # parar
+```
+
+Variáveis opcionais: `INTERVALO` (segundos, padrão 5 no compose), `ESTACAO` e `API_PORT` (porta da API no host, padrão 8000). Sem Docker: `API_KEY=SUA_CHAVE python3 simulador_datalogger/simulador.py` (envia a cada 60 s).
+
 ## Conferir e parar
 
 ```bash
@@ -112,4 +134,6 @@ A API para com `Ctrl+C`.
 | `collector.yaml` | Configuração do OpenTelemetry Collector |
 | `prometheus.yml` | Configuração do Prometheus |
 | `docker-compose.yml` | Collector e Prometheus para simulação local |
+| `simulador_datalogger/` | Script que finge ser a placa, para testes |
+| `docker-compose.teste.yml` | API e simulador em Docker |
 | `datalogger/` | Programa do CR1000, modelos de envio e histórico de dados |

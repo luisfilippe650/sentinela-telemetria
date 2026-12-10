@@ -1,0 +1,26 @@
+# API + simulador da placa. Veja a seção "Simular a placa" no README.
+services:
+  api:
+    build: .
+    environment:
+      API_KEY: ${API_KEY:?defina API_KEY no .env}
+      COLLECTOR_TOKEN: ${COLLECTOR_TOKEN:?defina COLLECTOR_TOKEN no .env}
+      # nome proprio: o OTLP_HOST do .env (ex.: localhost) nao vale dentro do container
+      OTLP_HOST: ${TESTE_OTLP_HOST:-otel-collector}
+    ports:
+      - "${API_PORT:-8000}:8000"
+
+  simulador:
+    image: python:3.13-alpine
+    command: python /sim/simulador/simulador.py
+    environment:
+      API_KEY: ${API_KEY:?defina API_KEY no .env}
+      API_URL: ${API_URL:-http://api:8000/sensores}
+      INTERVALO: ${INTERVALO:-5}
+      ESTACAO: ${ESTACAO:-SIMULADOR}
+    volumes:
+      - ./simulador_datalogger:/sim/simulador:ro
+      - ./datalogger:/sim/datalogger:ro
+    depends_on:
+      - api
+    restart: unless-stopped

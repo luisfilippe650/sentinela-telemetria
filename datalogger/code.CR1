@@ -170,7 +170,7 @@ BeginProg
       PostJson = PostJson + Q + "caixa_cima_mca" + Q + ":" + Q + Average_1min.CaixaDAguaCima_MCA_Avg(1,1) + Q + ","
       PostJson = PostJson + Q + "caixa_gelada_boia" + Q + ":" + Q + Average_1min.CaixaDAguaGelada_Boia_Avg(1,1) + Q + "}}"
       PostHeader = "Content-Type: application/json" + CHR(13) + CHR(10) + "X-API-Key: " + API_CHAVE
-      PostSocket = HTTPPost(API_URL,PostJson,PostResp,PostHeader)
+      PostSocket = HTTPPost(API_URL,PostJson,PostResp,PostHeader,0,0,Min,8,500) '500 = espera no maximo 5 s pela API
     NextScan
 EndProg
 
